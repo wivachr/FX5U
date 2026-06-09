@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FX5U Monitor — {{ plc_host }}</title>
+<style>
+:root{
+  --bg:#F0F0EA;--body:#E8E8E2;--card:#fff;
+  --txt:#1a1a1a;--txt2:#555;--txt3:#888;
+  --border:#D0D0CA;--border2:#BBB;
+  --green:#22C55E;--red:#EF4444;--blue:#0057A8;--amber:#F59E0B;
+  --plc-dark:#1A1A1A;--plc-mid:#2A2A2A;--plc-border:#111;
+  --radius:8px;--radius-lg:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0D0D0D;--body:#1A1A1A;--card:#1E1E1E;
+    --txt:#E8E8E2;--txt2:#AAA;--txt3:#666;
+    --border:#333;--border2:#444;
+    --plc-dark:#0A0A0A;--plc-mid:#1E1E1E;--plc-border:#000;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+     background:var(--bg);color:var(--txt);font-size:14px}
+.page{max-width:960px;margin:0 auto;padding:16px}
+
+/* ── Top bar ── */
+.topbar{display:flex;align-items:center;gap:12px;padding:10px 16px;
+        background:var(--card);border:1px solid var(--border);
+        border-radius:var(--radius-lg);margin-bottom:14px}
+.topbar .logo{font-size:18px;font-weight:600;letter-spacing:.5px}
+.topbar .logo span{color:#E05A0A}
+.badge{font-size:11px;padding:3px 8px;background:var(--blue);
+       color:#fff;border-radius:4px;letter-spacing:.5px}
+.conn-dot{width:10px;height:10px;border-radius:50%;background:#888;
+          margin-left:auto;transition:background .3s}
+.conn-dot.ok{background:var(--green);box-shadow:0 0 6px var(--green)}
+.conn-dot.err{background:var(--red)}
+.conn-text{font-size:12px;color:var(--txt2)}
+.scan-badge{font-size:11px;padding:2px 8px;border:1px solid var(--border);
+            border-radius:4px;color:var(--txt3);font-family:monospace}
+
+/* ── PLC Body ── */
+.plc-wrap{background:#C8C8C0;border-radius:8px;padding:10px;
+          border:2px solid #A0A09A;margin-bottom:14px;
+          box-shadow:inset 0 1px 0 #E0E0D8}
+.plc-body{background:#E0E0D8;border-radius:5px;display:flex;
+          border:1px solid #B8B8B0;overflow:hidden}
+
+/* left black panel */
+.lp{background:var(--plc-dark);width:128px;flex-shrink:0;
+    padding:10px 8px;display:flex;flex-direction:column;gap:5px;
+    border-right:2px solid var(--plc-border)}
+.lp-logo{text-align:center;margin-bottom:4px}
+.mitsu-tri{display:flex;flex-direction:column;align-items:center;gap:1px;margin-bottom:3px}
+.tri{width:0;height:0;border-style:solid}
+.tri-top{border-width:0 8px 13px;border-color:transparent transparent #E05A0A transparent}
+.tri-bl{border-width:0 8px 13px;border-color:transparent transparent #E05A0A transparent;margin-left:-8px}
+.tri-br{border-width:0 8px 13px;border-color:transparent transparent #E05A0A transparent;margin-left:8px}
+.tri-row{display:flex;gap:2px}
+.brand{font-size:7px;color:#CCC;letter-spacing:.5px;line-height:1.3;text-align:center;font-weight:500}
+.melsec{font-size:10px;color:#BBB;letter-spacing:2px;text-align:center;margin-top:2px}
+.port{display:flex;align-items:center;gap:5px;padding:3px 4px;
+      background:#111;border-radius:3px;border:.5px solid #333}
+.plabel{font-size:8px;color:#666;min-width:34px}
+.jack{width:14px;height:10px;background:#333;border-radius:2px;
+      border:.5px solid #555;display:flex;align-items:center;justify-content:center}
+.jack-i{width:8px;height:6px;background:#1A1A1A;border-radius:1px;border:.5px solid #444}
+.lan-box{background:#111;border-radius:4px;padding:5px;border:.5px solid #333;margin-top:2px}
+.lan-j{width:18px;height:14px;background:#1E3A1E;border:1.5px solid #2A5A2A;
+       border-radius:2px;margin:0 auto;display:flex;align-items:flex-end;
+       justify-content:center;padding-bottom:2px}
+.lan-pins{display:flex;gap:1px}
+.lan-pin{width:1.5px;height:5px;background:#4A8A4A;border-radius:1px}
+.lbl-sm{font-size:7px;color:#555;text-align:center;margin-top:2px}
+.cc-badge{background:var(--blue);border-radius:2px;padding:2px 3px;margin-top:2px}
+.cc-txt{font-size:6px;color:#fff;text-align:center;letter-spacing:.2px}
+
+/* right IO area */
+.io-area{flex:1;padding:8px 10px 6px}
+.row-hdr{font-size:8px;color:#888;letter-spacing:.5px;font-weight:600;
+         margin-bottom:3px;text-transform:uppercase}
+.term-row{display:flex;gap:3px;margin-bottom:6px;overflow-x:auto;padding-bottom:2px}
+.term{display:flex;flex-direction:column;align-items:center;
+      width:28px;flex-shrink:0;cursor:pointer;user-select:none}
+.screw{width:22px;height:22px;border-radius:3px;border:1.5px solid #999;
+       background:#C8C8BF;display:flex;align-items:center;justify-content:center;
+       transition:all .08s;position:relative}
+.screw::before{content:'';position:absolute;width:11px;height:1.5px;
+               background:#888;border-radius:1px}
+.screw::after{content:'';position:absolute;width:1.5px;height:11px;
+              background:#888;border-radius:1px}
+.screw:hover{border-color:#555}
+.screw.xi{background:#1A4A2A;border-color:var(--green)}
+.screw.xi::before,.screw.xi::after{background:var(--green)}
+.screw.yo{background:#4A1A1A;border-color:var(--red)}
+.screw.yo::before,.screw.yo::after{background:var(--red)}
+.tled{width:8px;height:8px;border-radius:50%;background:#111;
+      border:.5px solid #333;margin-top:3px;transition:all .08s}
+.tled.xi{background:var(--green);box-shadow:0 0 4px #22C55E88}
+.tled.yo{background:var(--red);box-shadow:0 0 4px #EF444488}
+.taddr{font-size:7px;color:#777;margin-top:1px;font-family:monospace}
+.din{height:10px;background:#B8B8B0;border-top:1px solid #A0A09A;
+     display:flex;align-items:center;padding:0 8px;gap:6px}
+.din-h{width:8px;height:6px;background:#9A9A92;border-radius:1px;border:.5px solid #888}
+
+/* status panel */
+.sp{width:82px;flex-shrink:0;background:var(--plc-dark);
+    border-left:2px solid var(--plc-border);padding:8px 7px;
+    display:flex;flex-direction:column;gap:5px}
+.sl-row{display:flex;align-items:center;gap:6px}
+.sl{width:10px;height:10px;border-radius:50%;flex-shrink:0;transition:all .2s}
+.sl-lbl{font-size:8px;color:#888;font-weight:500}
+.sl.pwr{background:var(--blue)}
+.sl.run-on{background:var(--green);box-shadow:0 0 5px var(--green)}
+.sl.run-off{background:#1A3A1A}
+.sl.err-on{background:var(--red);box-shadow:0 0 5px var(--red)}
+.sl.err-off{background:#3A1A1A}
+.sl.prun-on{background:var(--green);box-shadow:0 0 5px var(--green)}
+.sl.prun-off{background:#1A2A1A}
+.sl.bat-on{background:var(--amber);box-shadow:0 0 5px var(--amber)}
+.sl.bat-off{background:#2A1A0A}
+.mdl{font-size:8px;color:#AAA;font-weight:500;letter-spacing:.3px;
+     text-align:center;margin-top:6px}
+.mdl-ip{font-size:7px;color:#666;text-align:center;margin-top:1px;font-family:monospace}
+
+/* ── Monitor grid ── */
+.mon-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+@media(max-width:600px){.mon-grid{grid-template-columns:1fr}}
+.mon-card{background:var(--card);border:1px solid var(--border);
+          border-radius:var(--radius-lg);overflow:hidden}
+.mon-hd{padding:7px 12px;border-bottom:1px solid var(--border);
+        display:flex;align-items:center;gap:7px;font-size:11px;
+        font-weight:600;color:var(--txt2);text-transform:uppercase;letter-spacing:.5px}
+.mon-hd-dot{width:8px;height:8px;border-radius:50%}
+.mon-count{margin-left:auto;font-size:11px;color:var(--txt3);font-weight:400}
+.pts{display:grid;grid-template-columns:repeat(4,1fr);padding:8px;gap:5px}
+.pt{text-align:center;padding:6px 2px;border-radius:6px;cursor:pointer;
+    transition:background .08s;user-select:none}
+.pt:hover{background:var(--bg)}
+.pt-led{width:18px;height:18px;border-radius:50%;margin:0 auto 3px;
+        border:1px solid var(--border2);transition:all .08s}
+.pt-led.xi{background:var(--green);border-color:#16A34A;box-shadow:0 0 4px #22C55E66}
+.pt-led.off-i{background:var(--bg);border-color:var(--border)}
+.pt-led.yo{background:var(--red);border-color:#DC2626;box-shadow:0 0 4px #EF444466}
+.pt-led.off-o{background:var(--bg);border-color:var(--border)}
+.pt-addr{font-size:9px;font-family:monospace;color:var(--txt2);font-weight:600}
+.pt-st{font-size:8px;color:var(--txt3)}
+
+/* ── D registers ── */
+.dreg-wrap{background:var(--card);border:1px solid var(--border);
+           border-radius:var(--radius-lg);margin-bottom:12px;overflow:hidden}
+.dreg-hd{padding:7px 12px;border-bottom:1px solid var(--border);
+         font-size:11px;font-weight:600;color:var(--txt2);
+         text-transform:uppercase;letter-spacing:.5px;
+         display:flex;align-items:center;justify-content:space-between}
+.dreg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));
+           gap:8px;padding:10px}
+.dreg{background:var(--bg);border-radius:var(--radius);padding:8px 10px;
+      position:relative}
+.dreg-name{font-size:10px;color:var(--txt3);margin-bottom:2px}
+.dreg-val{font-size:16px;font-weight:600;font-family:monospace;color:var(--txt)}
+.dreg-val.changed{color:var(--green)}
+.dreg-edit{display:none;width:100%;font-size:12px;font-family:monospace;
+           padding:2px 4px;border:1px solid var(--border2);border-radius:4px;
+           background:var(--card);color:var(--txt);margin-top:4px}
+.dreg:hover .dreg-edit{display:block}
+.dreg-hex{font-size:9px;color:var(--txt3);font-family:monospace;margin-top:2px}
+
+/* ── Toolbar ── */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+         margin-bottom:12px}
+.btn{font-size:12px;padding:6px 14px;border-radius:6px;
+     border:1px solid var(--border2);background:var(--card);
+     color:var(--txt);cursor:pointer;transition:all .12s;font-weight:500}
+.btn:hover{background:var(--bg)}
+.btn.danger{border-color:#DC2626;color:#DC2626}
+.btn.danger:hover{background:#FEF2F2}
+.write-note{font-size:11px;color:var(--txt3);margin-left:auto}
+
+/* ── Log ── */
+.log-wrap{background:var(--card);border:1px solid var(--border);
+          border-radius:var(--radius-lg);overflow:hidden}
+.log-hd{padding:7px 12px;border-bottom:1px solid var(--border);
+        display:flex;align-items:center;justify-content:space-between;
+        font-size:11px;font-weight:600;color:var(--txt2);
+        text-transform:uppercase;letter-spacing:.5px}
+.log-body{height:140px;overflow-y:auto;font-family:monospace;font-size:11px}
+.log-line{padding:3px 12px;border-bottom:1px solid var(--border);
+          display:flex;gap:10px}
+.lt{color:var(--txt3);min-width:62px;flex-shrink:0}
+.lm{color:var(--txt)}
+.lm.on{color:var(--green)}
+.lm.off{color:var(--red)}
+.lm.sys{color:#378ADD}
+.lm.err{color:var(--amber)}
+
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+.blink{animation:blink .5s infinite}
+
+/* toast */
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 18px;
+       border-radius:8px;font-size:13px;font-weight:500;
+       opacity:0;transition:opacity .2s;pointer-events:none;z-index:999}
+.toast.show{opacity:1}
+.toast.ok{background:#166534;color:#86EFAC}
+.toast.fail{background:#7F1D1D;color:#FCA5A5}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ── Top bar ── -->
+<div class="topbar">
+  <div class="logo">MELSEC <span>iQ-F</span></div>
+  <div class="badge">FX5U</div>
+  <span style="font-size:12px;color:var(--txt3);font-family:monospace">{{ plc_host }}:{{ plc_port }}</span>
+  <span class="scan-badge" id="scan-badge">— ms</span>
+  <span class="conn-text" id="conn-text">Connecting…</span>
+  <div class="conn-dot" id="conn-dot"></div>
+</div>
+
+<!-- ── PLC Body ── -->
+<div class="plc-wrap">
+ <div class="plc-body">
+
+  <!-- Left black panel -->
+  <div class="lp">
+    <div class="lp-logo">
+      <div class="mitsu-tri">
+        <div class="tri tri-top" style="margin:0 auto"></div>
+        <div class="tri-row">
+          <div class="tri tri-bl"></div>
+          <div class="tri tri-br"></div>
+        </div>
+      </div>
+      <div class="brand">MITSUBISHI<br>ELECTRIC</div>
+      <div class="melsec">MELSEC</div>
+    </div>
+    <div class="port">
+      <span class="plabel">RS-485</span>
+      <div class="jack"><div class="jack-i"></div></div>
+    </div>
+    <div class="port">
+      <span class="plabel">CARD</span>
+      <div style="display:flex;flex-direction:column;gap:1px">
+        <span style="font-size:7px;color:#555">RD</span>
+        <span style="font-size:7px;color:#555">SD</span>
+      </div>
+    </div>
+    <div class="port">
+      <span class="plabel">LAN</span>
+      <span style="font-size:7px;color:#555">SD/RD</span>
+    </div>
+    <div class="lan-box">
+      <div class="lan-j">
+        <div class="lan-pins">
+          <div class="lan-pin"></div><div class="lan-pin"></div>
+          <div class="lan-pin"></div><div class="lan-pin"></div>
+          <div class="lan-pin"></div><div class="lan-pin"></div>
+          <div class="lan-pin"></div><div class="lan-pin"></div>
+        </div>
+      </div>
+      <div class="lbl-sm">LAN</div>
+      <div class="cc-badge"><div class="cc-txt">CC-Link IE Field Basic</div></div>
+    </div>
+  </div>
+
+  <!-- IO area -->
+  <div class="io-area" style="display:flex;flex-direction:column">
+    <div style="flex:1">
+      <div class="row-hdr">IN &nbsp; 0 1 2 3 4 5 6 7 &nbsp; 10 11 12 13 14 15 16 17</div>
+      <div class="term-row" id="hw-in"></div>
+      <div class="row-hdr" style="margin-top:4px">OUT 0 1 2 3 4 5 6 7 &nbsp; 10 11 12 13 14 15 16 17</div>
+      <div class="term-row" id="hw-out"></div>
+    </div>
+    <div class="din">
+      <div class="din-h"></div><div class="din-h"></div>
+    </div>
+  </div>
+
+  <!-- Status panel -->
+  <div class="sp">
+    <div class="sl-row"><div class="sl pwr"></div><span class="sl-lbl">PWR</span></div>
+    <div class="sl-row"><div class="sl err-off" id="sl-err"></div><span class="sl-lbl">ERR</span></div>
+    <div class="sl-row"><div class="sl prun-off" id="sl-prun"></div><span class="sl-lbl">P.RUN</span></div>
+    <div class="sl-row"><div class="sl bat-off" id="sl-bat"></div><span class="sl-lbl">BAT</span></div>
+    <div class="mdl">FX5U-32M</div>
+    <div class="mdl-ip" id="plc-ip">{{ plc_host }}</div>
+  </div>
+
+ </div><!-- plc-body -->
+</div><!-- plc-wrap -->
+
+<!-- ── Toolbar ── -->
+<div class="toolbar">
+  <span style="font-size:12px;font-weight:600;color:var(--txt2)">Output force:</span>
+  <button class="btn" onclick="forceY(0,true)">Y00 ON</button>
+  <button class="btn" onclick="forceY(0,false)">Y00 OFF</button>
+  <button class="btn danger" onclick="forceAllYOff()">All Y OFF</button>
+  <span class="write-note" id="last-upd">—</span>
+</div>
+
+<!-- ── I/O Monitor ── -->
+<div class="mon-grid">
+  <div class="mon-card">
+    <div class="mon-hd">
+      <div class="mon-hd-dot" style="background:var(--green)"></div>
+      Digital input X
+      <span class="mon-count" id="cnt-x">0/{{ num_x }}</span>
+    </div>
+    <div class="pts" id="mon-x"></div>
+  </div>
+  <div class="mon-card">
+    <div class="mon-hd">
+      <div class="mon-hd-dot" style="background:var(--red)"></div>
+      Digital output Y
+      <span class="mon-count" id="cnt-y">0/{{ num_y }}</span>
+    </div>
+    <div class="pts" id="mon-y"></div>
+  </div>
+</div>
+
+<!-- ── D Registers ── -->
+<div class="dreg-wrap">
+  <div class="dreg-hd">
+    Data registers (D)
+    <span style="font-size:11px;color:var(--txt3);font-weight:400">hover to edit → Enter to write</span>
+  </div>
+  <div class="dreg-grid" id="dreg-grid"></div>
+</div>
+
+<!-- ── Log ── -->
+<div class="log-wrap">
+  <div class="log-hd">
+    Event log
+    <button class="btn" onclick="clearLog()" style="font-size:10px;padding:2px 8px">Clear</button>
+  </div>
+  <div class="log-body" id="log-body"></div>
+</div>
+
+</div><!-- page -->
+<div class="toast" id="toast"></div>
+
+<script>
+const NX={{ num_x }}, NY={{ num_y }}, ND={{ num_d }};
+let prevX=new Array(NX).fill(false);
+let prevY=new Array(NY).fill(false);
+let prevD=new Array(ND).fill(0);
+let logs=[];
+
+function oct(n){return n<8?String(n):'1'+String(n-8)}
+
+/* ── Build hardware terminals ── */
+function buildHW(){
+  const ir=document.getElementById('hw-in');
+  const or=document.getElementById('hw-out');
+  ir.innerHTML='';or.innerHTML='';
+  for(let i=0;i<NX;i++){
+    const a='X'+oct(i);
+    ir.innerHTML+=`<div class="term" title="${a}">
+      <div class="screw" id="sc-x${i}"></div>
+      <div class="tled"  id="tl-x${i}"></div>
+      <div class="taddr">${a}</div>
+    </div>`;
+  }
+  for(let i=0;i<NY;i++){
+    const a='Y'+oct(i);
+    or.innerHTML+=`<div class="term" title="${a}" onclick="forceY(${i},!prevY[${i}])">
+      <div class="screw" id="sc-y${i}"></div>
+      <div class="tled"  id="tl-y${i}"></div>
+      <div class="taddr">${a}</div>
+    </div>`;
+  }
+}
+
+/* ── Build monitor panels ── */
+function buildMon(){
+  const mx=document.getElementById('mon-x');
+  const my=document.getElementById('mon-y');
+  mx.innerHTML='';my.innerHTML='';
+  for(let i=0;i<NX;i++){
+    const a='X'+oct(i);
+    mx.innerHTML+=`<div class="pt" title="${a}">
+      <div class="pt-led off-i" id="ml-x${i}"></div>
+      <div class="pt-addr">${a}</div>
+      <div class="pt-st" id="ms-x${i}">OFF</div>
+    </div>`;
+  }
+  for(let i=0;i<NY;i++){
+    const a='Y'+oct(i);
+    my.innerHTML+=`<div class="pt" title="${a}" onclick="forceY(${i},!prevY[${i}])">
+      <div class="pt-led off-o" id="ml-y${i}"></div>
+      <div class="pt-addr">${a}</div>
+      <div class="pt-st" id="ms-y${i}">OFF</div>
+    </div>`;
+  }
+}
+
+/* ── Build D register cards ── */
+function buildDregs(){
+  const el=document.getElementById('dreg-grid');
+  el.innerHTML='';
+  for(let i=0;i<ND;i++){
+    el.innerHTML+=`<div class="dreg">
+      <div class="dreg-name">D${i}</div>
+      <div class="dreg-val" id="dv-${i}">0</div>
+      <div class="dreg-hex" id="dh-${i}">0x0000</div>
+      <input class="dreg-edit" id="de-${i}" type="number" min="0" max="65535"
+             placeholder="0–65535"
+             onkeydown="if(event.key==='Enter')writeD(${i},this.value)">
+    </div>`;
+  }
+}
+
+/* ── Update UI from state ── */
+function applyState(s){
+  /* connection dot */
+  const dot=document.getElementById('conn-dot');
+  const ctxt=document.getElementById('conn-text');
+  if(s.connected){
+    dot.className='conn-dot ok';
+    ctxt.textContent='Connected';
+  } else {
+    dot.className='conn-dot err';
+    ctxt.textContent=s.error?('Error: '+s.error.slice(0,40)):'Disconnected';
+  }
+
+  /* scan badge */
+  document.getElementById('scan-badge').textContent=s.scan_ms+'ms';
+  document.getElementById('last-upd').textContent='Last: '+s.last_update;
+
+  /* P.RUN led */
+  document.getElementById('sl-prun').className='sl '+(s.connected?'prun-on':'prun-off');
+  document.getElementById('sl-err').className ='sl '+(s.error?'err-on blink':'err-off');
+
+  /* X inputs */
+  let xon=0;
+  for(let i=0;i<NX;i++){
+    const v=s.X[i];
+    if(v!==prevX[i]){
+      addLog((v?'↑ ':'↓ ')+'X'+oct(i)+' '+(v?'ON':'OFF'),v?'on':'off');
+      updateX(i,v);
+      prevX[i]=v;
+    }
+    if(v)xon++;
+  }
+  document.getElementById('cnt-x').textContent=xon+'/'+NX;
+
+  /* Y outputs */
+  let yon=0;
+  for(let i=0;i<NY;i++){
+    const v=s.Y[i];
+    if(v!==prevY[i]){
+      addLog((v?'↑ ':'↓ ')+'Y'+oct(i)+' '+(v?'ON':'OFF'),v?'on':'off');
+      updateY(i,v);
+      prevY[i]=v;
+    }
+    if(v)yon++;
+  }
+  document.getElementById('cnt-y').textContent=yon+'/'+NY;
+
+  /* D registers */
+  for(let i=0;i<ND;i++){
+    const v=s.D[i];
+    if(v!==prevD[i]){
+      const el=document.getElementById('dv-'+i);
+      const hx=document.getElementById('dh-'+i);
+      if(el){el.textContent=v;el.className='dreg-val changed';
+             setTimeout(()=>el.className='dreg-val',900);}
+      if(hx)hx.textContent='0x'+v.toString(16).toUpperCase().padStart(4,'0');
+      prevD[i]=v;
+    }
+  }
+}
+
+function updateX(i,v){
+  const sc=document.getElementById('sc-x'+i);
+  const tl=document.getElementById('tl-x'+i);
+  const ml=document.getElementById('ml-x'+i);
+  const ms=document.getElementById('ms-x'+i);
+  if(sc)sc.className='screw'+(v?' xi':'');
+  if(tl)tl.className='tled'+(v?' xi':'');
+  if(ml)ml.className='pt-led'+(v?' xi':' off-i');
+  if(ms)ms.textContent=v?'ON':'OFF';
+}
+function updateY(i,v){
+  const sc=document.getElementById('sc-y'+i);
+  const tl=document.getElementById('tl-y'+i);
+  const ml=document.getElementById('ml-y'+i);
+  const ms=document.getElementById('ms-y'+i);
+  if(sc)sc.className='screw'+(v?' yo':'');
+  if(tl)tl.className='tled'+(v?' yo':'');
+  if(ml)ml.className='pt-led'+(v?' yo':' off-o');
+  if(ms)ms.textContent=v?'ON':'OFF';
+}
+
+/* ── Write Y via REST ── */
+async function forceY(idx,val){
+  try{
+    const r=await fetch('/api/write_y',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({index:idx,value:val})
+    });
+    const d=await r.json();
+    if(d.ok){
+      toast('Y'+oct(idx)+' → '+(val?'ON':'OFF'),'ok');
+      addLog('Force Y'+oct(idx)+' '+(val?'ON':'OFF'),'sys');
+    } else {
+      toast('Write failed: '+d.error,'fail');
+    }
+  }catch(e){toast('Network error','fail');}
+}
+
+async function forceAllYOff(){
+  for(let i=0;i<NY;i++) await forceY(i,false);
+}
+
+/* ── Write D via REST ── */
+async function writeD(idx,rawVal){
+  const val=parseInt(rawVal,10);
+  if(isNaN(val)||val<0||val>65535){toast('Value 0–65535','fail');return;}
+  try{
+    const r=await fetch('/api/write_d',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({index:idx,value:val})
+    });
+    const d=await r.json();
+    if(d.ok){toast('D'+idx+' = '+val,'ok');addLog('Write D'+idx+' = '+val,'sys');}
+    else toast('Write D failed: '+d.error,'fail');
+  }catch(e){toast('Network error','fail');}
+}
+
+/* ── Log ── */
+function addLog(msg,cls){
+  const now=new Date();
+  const ts=[now.getHours(),now.getMinutes(),now.getSeconds()]
+            .map(n=>String(n).padStart(2,'0')).join(':')+
+           '.'+String(now.getMilliseconds()).padStart(3,'0');
+  logs.unshift({ts,msg,cls});
+  if(logs.length>100)logs.pop();
+  renderLog();
+}
+function renderLog(){
+  document.getElementById('log-body').innerHTML=
+    logs.slice(0,50).map(l=>
+      `<div class="log-line"><span class="lt">${l.ts}</span><span class="lm ${l.cls}">${l.msg}</span></div>`
+    ).join('');
+}
+function clearLog(){logs=[];renderLog();}
+
+/* ── Toast ── */
+function toast(msg,type){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className='toast '+type+' show';
+  setTimeout(()=>el.className='toast',2500);
+}
+
+/* ── SSE ── */
+const es=new EventSource('/stream');
+es.onmessage=e=>{
+  try{applyState(JSON.parse(e.data));}catch(err){}
+};
+es.onerror=()=>{
+  document.getElementById('conn-dot').className='conn-dot err';
+  document.getElementById('conn-text').textContent='SSE disconnected';
+};
+
+/* ── Init ── */
+buildHW();buildMon();buildDregs();
+addLog('Monitor started — connecting to {{ plc_host }}:{{ plc_port }}','sys');
+
+/* initial REST pull */
+fetch('/api/state').then(r=>r.json()).then(applyState).catch(()=>{});
+</script>
+</body>
+</html>
